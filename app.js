@@ -356,7 +356,7 @@ async function getGameDetailITAD(gameID) {
   const steamAppID = infoRaw && infoRaw.appid ? String(infoRaw.appid) : null;
   const thumb = (infoRaw && infoRaw.assets && (infoRaw.assets.boxart || infoRaw.assets.banner400 || infoRaw.assets.banner300)) || '';
 
-  const itadUrl = (info && info.urls && info.urls.game) || (info && info.slug ? 'https://isthereanydeal.com/game/' + info.slug + '/info/' : '');
+  const itadUrl = (infoRaw && infoRaw.urls && infoRaw.urls.game) || (infoRaw && infoRaw.slug ? 'https://isthereanydeal.com/game/' + infoRaw.slug + '/info/' : '');
   return {
     gameID: String(gameID),
     title,
@@ -367,8 +367,8 @@ async function getGameDetailITAD(gameID) {
       date: lowestTs,
     },
     deals,
-    appid: (info && info.appid) || steamAppID || null,
-    slug: (info && info.slug) || '',
+    appid: (infoRaw && infoRaw.appid) || steamAppID || null,
+    slug: (infoRaw && infoRaw.slug) || '',
     itadUrl,
     source: 'itad',
     currency: (current && current.price && current.price.currency) || (pricesEntry && pricesEntry.deals && pricesEntry.deals[0] && pricesEntry.deals[0].price && pricesEntry.deals[0].price.currency) || 'USD',
