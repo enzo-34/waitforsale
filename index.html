@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WaitForSale — Steam sale timing estimator</title>
+  <meta name="description" content="Look up a Steam game, see price history, and get a transparent estimate of whether waiting for a sale is worth it.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="config.js" defer></script>
+  <script src="config.local.js" defer onerror="console.info('No config.local.js found; using defaults.')"></script>
+  <script type="module" src="app.js" defer></script>
+</head>
+<body>
+  <div class="page-bg" aria-hidden="true">
+    <span class="glow glow-a"></span>
+    <span class="glow glow-b"></span>
+  </div>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#" id="brandHome" aria-label="WaitForSale home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="12" cy="12" r="8.5"></circle>
+            <path d="M12 7v5l3.2 1.9"></path>
+          </svg>
+        </span>
+        <span class="brand-name">Wait<em>For</em>Sale</span>
+      </a>
+      <p class="header-tag">a transparent "buy now or wait?" helper</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="eyebrow">Steam price watcher</p>
+      <h1>Should you buy it <span class="serif">now</span>, or wait?</h1>
+      <p class="hero-lead">Pick a game. We'll pull live prices and sale history, then give you a plain, explainable estimate of the odds a sale shows up — and what waiting is likely to save you per day.</p>
+
+      <div class="search-shell">
+        <label class="search-label" for="searchInput">Search a game</label>
+        <div class="search-row">
+          <div class="search-input-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="M20 20l-3.5-3.5"></path>
+            </svg>
+            <input id="searchInput" class="search-input" type="search" placeholder="e.g. Hades, Baldur's Gate 3, Elden Ring…" autocomplete="off" spellcheck="false">
+            <kbd class="search-kbd" id="searchKbd">/</kbd>
+          </div>
+          <button id="searchBtn" class="btn-primary" type="button">
+            <span>Search</span>
+          </button>
+        </div>
+        <div class="search-meta">
+          <span class="meta-note">
+            <span class="dot dot-live" aria-hidden="true"></span>
+            Live prices via <a href="https://www.cheapshark.com/" target="_blank" rel="noreferrer noopener">CheapShark</a>
+          </span>
+          <span class="meta-note muted" id="storeStatus">Loading stores…</span>
+        </div>
+        <div id="searchResults" class="search-results" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="workspace" id="workspace">
+      <div class="empty-state" id="emptyState">
+        <div class="empty-art" aria-hidden="true">
+          <svg viewBox="0 0 120 120" width="120" height="120" fill="none">
+            <rect x="18" y="28" width="84" height="58" rx="10" stroke="currentColor" stroke-width="1.5" opacity=".35"/>
+            <path d="M36 68 L52 50 L64 60 L78 42" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>
+            <circle cx="78" cy="42" r="3" fill="currentColor" opacity=".45"/>
+            <path d="M42 92h36" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".25"/>
+          </svg>
+        </div>
+        <h2>Pick a game to get started</h2>
+        <p>Search above for any PC game. We'll show its price history, current deals across stores, and a transparent wait-or-buy estimate.</p>
+        <div class="suggestions" id="suggestions">
+          <span class="suggestions-label">Try:</span>
+          <button class="chip" data-query="Hades">Hades</button>
+          <button class="chip" data-query="Stardew Valley">Stardew Valley</button>
+          <button class="chip" data-query="Cyberpunk 2077">Cyberpunk 2077</button>
+          <button class="chip" data-query="Balatro">Balatro</button>
+          <button class="chip" data-query="Elden Ring">Elden Ring</button>
+        </div>
+      </div>
+
+      <div class="game-view hidden" id="gameView">
+        <div class="game-header card">
+          <div class="game-header-main">
+            <div class="game-thumb-wrap">
+              <img id="gameThumb" class="game-thumb" src="" alt="" width="184" height="86">
+            </div>
+            <div class="game-identity">
+              <p class="eyebrow">Selected game</p>
+              <h2 id="gameTitle" class="game-title">—</h2>
+              <div class="game-links" id="gameLinks"></div>
+            </div>
+          </div>
+          <div class="game-header-actions">
+            <button id="wishlistBtn" class="btn-ghost" type="button" aria-pressed="false" title="Save to local wishlist">
+              <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 21s-7.5-4.35-10.2-8.7C.33 9.96 1.02 7.1 2.94 5.04 4.2 3.66 5.94 2.88 7.8 2.88c1.68 0 3.24.66 4.2 1.86.96-1.2 2.52-1.86 4.2-1.86 1.86 0 3.6.78 4.86 2.16 1.92 2.06 2.61 4.92 1.14 7.26C19.5 16.65 12 21 12 21z"/></svg>
+              <span id="wishlistBtnLabel">Save locally</span>
+            </button>
+            <span class="data-source-badge" id="dataSourceBadge">CheapShark</span>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat card">
+            <p class="stat-label">Best price now</p>
+            <p class="stat-value" id="statBestNow">—</p>
+            <p class="stat-sub" id="statBestNowSub">—</p>
+          </div>
+          <div class="stat card">
+            <p class="stat-label">Historical low</p>
+            <p class="stat-value" id="statLow">—</p>
+            <p class="stat-sub" id="statLowSub">—</p>
+          </div>
+          <div class="stat card">
+            <p class="stat-label">Normal price</p>
+            <p class="stat-value" id="statRetail">—</p>
+            <p class="stat-sub" id="statRetailSub">—</p>
+          </div>
+          <div class="stat card stat-accent">
+            <p class="stat-label">Verdict</p>
+            <p class="stat-value verdict-value" id="statVerdict">—</p>
+            <p class="stat-sub" id="statVerdictSub">—</p>
+          </div>
+        </div>
+
+        <div class="main-grid">
+          <section class="card prediction-card">
+            <div class="card-head">
+              <div>
+                <p class="eyebrow">Estimate</p>
+                <h3 class="card-title">Sale likelihood &amp; wait value</h3>
+              </div>
+              <span class="pill pill-muted" id="confidencePill">—</span>
+            </div>
+
+            <div class="verdict-banner" id="verdictBanner">
+              <div class="verdict-icon" id="verdictIcon" aria-hidden="true"></div>
+              <div>
+                <p class="verdict-headline" id="verdictHeadline">—</p>
+                <p class="verdict-body" id="verdictBody">—</p>
+              </div>
+            </div>
+
+            <div class="horizon-grid">
+              <div class="horizon">
+                <div class="horizon-top">
+                  <span class="horizon-label">Next 14 days</span>
+                  <span class="horizon-pct" id="p14">—</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" id="bar14" style="width:0%"></div></div>
+                <p class="horizon-note" id="note14">—</p>
+              </div>
+              <div class="horizon">
+                <div class="horizon-top">
+                  <span class="horizon-label">Next 30 days</span>
+                  <span class="horizon-pct" id="p30">—</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" id="bar30" style="width:0%"></div></div>
+                <p class="horizon-note" id="note30">—</p>
+              </div>
+              <div class="horizon">
+                <div class="horizon-top">
+                  <span class="horizon-label">Next 90 days</span>
+                  <span class="horizon-pct" id="p90">—</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" id="bar90" style="width:0%"></div></div>
+                <p class="horizon-note" id="note90">—</p>
+              </div>
+              <div class="horizon">
+                <div class="horizon-top">
+                  <span class="horizon-label">Next seasonal sale</span>
+                  <span class="horizon-pct" id="pSeason">—</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill bar-fill-season" id="barSeason" style="width:0%"></div></div>
+                <p class="horizon-note" id="noteSeason">—</p>
+              </div>
+            </div>
+
+            <div class="savings-box">
+              <div class="savings-item">
+                <p class="savings-label">Expected savings / day of waiting</p>
+                <p class="savings-value" id="savingsPerDay">—</p>
+                <p class="savings-sub" id="savingsPerDaySub">—</p>
+              </div>
+              <div class="savings-item">
+                <p class="savings-label">If you catch a typical sale</p>
+                <p class="savings-value" id="savingsTypical">—</p>
+                <p class="savings-sub" id="savingsTypicalSub">—</p>
+              </div>
+              <div class="savings-item">
+                <p class="savings-label">If it hits its historical low</p>
+                <p class="savings-value" id="savingsLow">—</p>
+                <p class="savings-sub" id="savingsLowSub">—</p>
+              </div>
+            </div>
+
+            <details class="assumptions">
+              <summary>How this estimate is calculated</summary>
+              <div class="assumptions-body" id="assumptionsBody">
+                <!-- filled by JS -->
+              </div>
+            </details>
+          </section>
+
+          <section class="card chart-card">
+            <div class="card-head">
+              <div>
+                <p class="eyebrow">Price context</p>
+                <h3 class="card-title">Price history &amp; comparison</h3>
+              </div>
+              <span class="pill" id="chartPill">limited history</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="priceChart" aria-label="Price history chart" role="img"></canvas>
+            </div>
+            <p class="chart-note" id="chartNote">
+              CheapShark provides the current price and the all-time low (with date), but not a full time-series. The chart shows the known points. When the data source is switched to ITAD, full sale history will appear here.
+            </p>
+          </section>
+        </div>
+
+        <section class="card deals-card">
+          <div class="card-head">
+            <div>
+              <p class="eyebrow">Across stores</p>
+              <h3 class="card-title">Current offers</h3>
+            </div>
+            <label class="filter-toggle">
+              <input type="checkbox" id="steamOnlyToggle">
+              <span>Steam only</span>
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table class="deals-table">
+              <thead>
+                <tr>
+                  <th>Store</th>
+                  <th>Sale price</th>
+                  <th>Normal</th>
+                  <th>Discount</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="dealsBody">
+                <tr><td colspan="5" class="table-empty">No data yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="wishlist-section card" id="wishlistSection">
+      <div class="card-head">
+        <div>
+          <p class="eyebrow">Saved on this device</p>
+          <h3 class="card-title">Your wishlist</h3>
+        </div>
+        <button id="clearWishlistBtn" class="btn-ghost btn-ghost-small" type="button">Clear</button>
+      </div>
+      <div id="wishlistList" class="wishlist-list">
+        <p class="wishlist-empty">No saved games yet. Open a game and hit “Save locally”.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p><strong>WaitForSale</strong> is a small decision aid, not financial advice. Estimates are based on public price data and simple heuristics — sales can happen anytime, and prices can change.</p>
+      <p class="footer-meta">Data: <a href="https://www.cheapshark.com/" target="_blank" rel="noreferrer noopener">CheapShark</a> (current). Designed to swap to <a href="https://isthereanydeal.com/" target="_blank" rel="noreferrer noopener">IsThereAnyDeal</a> later. Prices in USD. Nothing is sent to a server by this page except the price API requests.</p>
+    </div>
+  </footer>
+</body>
+</html>

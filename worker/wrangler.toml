@@ -1,0 +1,6 @@
+name = "waitforsale-itad-proxy"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# After deploy, set the secret (do NOT put the key here):
+#   wrangler secret put ITAD_API_KEY
