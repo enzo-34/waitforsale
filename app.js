@@ -9,7 +9,7 @@
 const USER_CONFIG = window.WAITFORSALE_CONFIG || {};
 
 const CONFIG = {
-  dataSource: USER_CONFIG.dataSource || 'cheapshark', // 'cheapshark' | 'itad'
+  dataSource: USER_CONFIG.dataSource || 'itad', // 'itad' | 'cheapshark' (fallback)
   itadApiKey: USER_CONFIG.itadApiKey || '',
   itadBase: 'https://api.isthereanydeal.com',
   proxyBaseUrl: (USER_CONFIG.proxyBaseUrl || '').replace(/\/$/, ''),
@@ -264,7 +264,7 @@ async function getPriceHistoryCheapShark(game) {
     source: 'cheapshark',
     complete: false,
     points,
-    note: 'CheapShark provides the all-time low (with date) and current prices, but not a full day-by-day history. The chart plots the real points we have. Swap this provider to IsThereAnyDeal for a full time series.',
+    note: 'Only limited price points are available from this source. The chart plots the real points we have.',
   };
 }
 
