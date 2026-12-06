@@ -372,11 +372,13 @@ async function getGameDetailITAD(gameID) {
 }
 
 async function getPriceHistoryITAD(game) {
+  // ITAD returns only the last 3 months by default unless `since` is provided.
+  const since = '2010-01-01T00:00:00Z';
   // Try Steam-only first (shop 61 is commonly Steam on ITAD), then fall back to all shops.
-  let raw = await itadGet('/games/history/v2', { id: game.gameID, country: CONFIG.country, shops: [61] }).catch(() => null);
+  let raw = await itadGet('/games/history/v2', { id: game.gameID, country: CONFIG.country, shops: [61], since }).catch(() => null);
   let list = Array.isArray(raw) ? raw : (raw && raw.data) || [];
   if (!list.length) {
-    raw = await itadGet('/games/history/v2', { id: game.gameID, country: CONFIG.country }).catch(() => null);
+    raw = await itadGet('/games/history/v2', { id: game.gameID, country: CONFIG.country, since }).catch(() => null);
     list = Array.isArray(raw) ? raw : (raw && raw.data) || [];
   }
 
@@ -755,15 +757,23 @@ function renderChart(history, game) {
     const d = discountPct(price, retail);
     return colorForDiscount(d);
   });
+  const dense = chartPrices.length > 80;
   const pointRadii = chartPrices.map((price, i) => {
     const label = pointLabels[i] || '';
     const isLow = (Number.isFinite(lowestPrice) && Math.abs(price - lowestPrice) < 0.01) || label.toLowerCase().includes('historical low');
-    return isLow ? 6 : 4;
+    if (isLow) return 6;
+    return dense ? 2 : 3;
   });
   const pointBorderColors = chartPrices.map((price, i) => {
     const label = pointLabels[i] || '';
     const isLow = (Number.isFinite(lowestPrice) && Math.abs(price - lowestPrice) < 0.01) || label.toLowerCase().includes('historical low');
     return isLow ? '#c48a12' : '#fffdf9';
+  });
+  const pointHoverRadii = chartPrices.map((price, i) => {
+    const label = pointLabels[i] || '';
+    const isLow = (Number.isFinite(lowestPrice) && Math.abs(price - lowestPrice) < 0.01) || label.toLowerCase().includes('historical low');
+    if (isLow) return 7;
+    return dense ? 4 : 5;
   });
 
   const datasets = [
@@ -776,7 +786,7 @@ function renderChart(history, game) {
       pointBorderColor: pointBorderColors,
       pointBorderWidth: 2,
       pointRadius: pointRadii,
-      pointHoverRadius: pointRadii.map((r) => r + 2),
+      pointHoverRadius: pointHoverRadii,
       fill: true,
       tension: 0.15,
       borderWidth: 2,

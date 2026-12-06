@@ -564,6 +564,7 @@ table { border-collapse: collapse; width: 100%; }
   align-items: stretch;
 }
 .prediction-card, .chart-card { padding: 24px; }
+.chart-card { grid-column: 1 / -1; }
 
 .pill {
   display: inline-flex;
@@ -776,7 +777,7 @@ table { border-collapse: collapse; width: 100%; }
 .chart-wrap {
   position: relative;
   width: 100%;
-  height: 340px;
+  height: 400px;
 }
 .chart-wrap canvas {
   width: 100% !important;
