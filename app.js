@@ -33,6 +33,8 @@ const state = {
   currentGame: null,   // normalized game object
   currentView: null,   // { game, prediction }
   chart: null,
+  chartRange: 'all',
+  fullHistory: null,
   searchAbort: null,
 };
 
@@ -648,6 +650,58 @@ function computePrediction(game) {
 
 /* ---------------------------- chart rendering ------------------------- */
 
+function discountPct(price, retail) {
+  if (!Number.isFinite(price) || !Number.isFinite(retail) || retail <= 0) return 0;
+  return clamp((1 - price / retail) * 100, 0, 100);
+}
+
+function colorForDiscount(pct) {
+  // 0% -> light blue, 30% -> teal/green, 60% -> orange, 90%+ -> red
+  const t = clamp(pct / 90, 0, 1);
+  const stops = [
+    [0.00, [127, 183, 216]], // light blue
+    [0.25, [107, 191, 138]], // green
+    [0.50, [240, 163, 74]],  // orange
+    [1.00, [217, 95, 74]],   // red
+  ];
+  let lo = stops[0], hi = stops[stops.length - 1];
+  for (let i = 0; i < stops.length - 1; i++) {
+    if (t >= stops[i][0] && t <= stops[i + 1][0]) { lo = stops[i]; hi = stops[i + 1]; break; }
+  }
+  const span = hi[0] - lo[0] || 1;
+  const f = (t - lo[0]) / span;
+  const r = Math.round(lo[1][0] + (hi[1][0] - lo[1][0]) * f);
+  const g = Math.round(lo[1][1] + (hi[1][1] - lo[1][1]) * f);
+  const b = Math.round(lo[1][2] + (hi[1][2] - lo[1][2]) * f);
+  return 'rgb(' + r + ',' + g + ',' + b + ')';
+}
+
+function filterHistoryByRange(points, range) {
+  if (!points.length || range === 'all') return points.slice();
+  const now = new Date();
+  const from = new Date(now);
+  if (range === '1m') from.setMonth(from.getMonth() - 1);
+  else if (range === '3m') from.setMonth(from.getMonth() - 3);
+  else if (range === '6m') from.setMonth(from.getMonth() - 6);
+  else if (range === '1y') from.setFullYear(from.getFullYear() - 1);
+  else if (range === '3y') from.setFullYear(from.getFullYear() - 3);
+  else return points.slice();
+  const filtered = points.filter((p) => p.date >= from);
+  // keep at least 2 points when possible so the chart isn't empty
+  if (filtered.length < 2 && points.length >= 2) {
+    // include the last point before range + all in range
+    const before = points.filter((p) => p.date < from);
+    if (before.length) return [before[before.length - 1], ...filtered];
+  }
+  return filtered.length ? filtered : points.slice(-2);
+}
+
+function setActiveRangeButton(range) {
+  document.querySelectorAll('[data-range]').forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-range') === range);
+  });
+}
+
 function renderChart(history, game) {
   const canvas = $('priceChart');
   const ctx = canvas.getContext('2d');
@@ -656,16 +710,19 @@ function renderChart(history, game) {
     state.chart = null;
   }
 
-  const points = history.points || [];
   const retail = getRetailPrice(game.deals);
-  const labels = points.map((p) => p.date);
-  const prices = points.map((p) => p.price);
+  const allPoints = (history.points || []).slice().sort((a, b) => a.date - b.date);
+  state.fullHistory = { history, game, allPoints };
 
-  let chartLabels = labels;
-  let chartPrices = prices;
+  const range = state.chartRange || 'all';
+  setActiveRangeButton(range);
+  const points = filterHistoryByRange(allPoints, range);
+
+  let chartLabels = points.map((p) => p.date);
+  let chartPrices = points.map((p) => p.price);
   let pointLabels = points.map((p) => p.label);
 
-  if (points.length === 0 && retail) {
+  if (points.length === 0 && Number.isFinite(retail)) {
     const now = new Date();
     chartLabels = [new Date(now.getTime() - 30 * 86400000), now];
     chartPrices = [retail, retail];
@@ -684,24 +741,53 @@ function renderChart(history, game) {
     }
   }
 
-  const color = '#2f7a5a';
-  const gridColor = '#e8e6df';
-  const tickColor = '#7a8580';
+  // Determine lowest price in the FULL history (not just visible range)
+  let lowestPrice = Infinity;
+  for (const p of allPoints) {
+    if (Number.isFinite(p.price) && p.price < lowestPrice) lowestPrice = p.price;
+  }
+  if (!Number.isFinite(lowestPrice) && Number.isFinite(game.cheapestPriceEver?.price)) lowestPrice = game.cheapestPriceEver.price;
+
+  const pointColors = chartPrices.map((price, i) => {
+    const label = pointLabels[i] || '';
+    const isLow = (Number.isFinite(lowestPrice) && Math.abs(price - lowestPrice) < 0.01) || label.toLowerCase().includes('historical low');
+    if (isLow) return '#f2c14e'; // golden
+    const d = discountPct(price, retail);
+    return colorForDiscount(d);
+  });
+  const pointRadii = chartPrices.map((price, i) => {
+    const label = pointLabels[i] || '';
+    const isLow = (Number.isFinite(lowestPrice) && Math.abs(price - lowestPrice) < 0.01) || label.toLowerCase().includes('historical low');
+    return isLow ? 6 : 4;
+  });
+  const pointBorderColors = chartPrices.map((price, i) => {
+    const label = pointLabels[i] || '';
+    const isLow = (Number.isFinite(lowestPrice) && Math.abs(price - lowestPrice) < 0.01) || label.toLowerCase().includes('historical low');
+    return isLow ? '#c48a12' : '#fffdf9';
+  });
 
   const datasets = [
     {
       label: 'Price',
       data: chartPrices,
-      borderColor: color,
-      backgroundColor: 'rgba(47,122,90,0.08)',
-      pointBackgroundColor: chartPrices.map((_, i) => (pointLabels[i] === 'Historical low' ? '#d9772b' : '#2f7a5a')),
-      pointBorderColor: '#fffdf9',
+      borderColor: '#5a8f7a',
+      backgroundColor: 'rgba(90,143,122,0.07)',
+      pointBackgroundColor: pointColors,
+      pointBorderColor: pointBorderColors,
       pointBorderWidth: 2,
-      pointRadius: 5,
-      pointHoverRadius: 6,
+      pointRadius: pointRadii,
+      pointHoverRadius: pointRadii.map((r) => r + 2),
       fill: true,
-      tension: 0,
-      borderWidth: 2.2,
+      tension: 0.15,
+      borderWidth: 2,
+      segment: {
+        borderColor: (ctx) => {
+          const i = ctx.p1DataIndex;
+          const price = chartPrices[i];
+          if (!Number.isFinite(price)) return '#5a8f7a';
+          return colorForDiscount(discountPct(price, retail));
+        },
+      },
     },
   ];
 
@@ -709,7 +795,7 @@ function renderChart(history, game) {
     datasets.push({
       label: 'Normal price',
       data: chartLabels.map(() => retail),
-      borderColor: '#b9bdb7',
+      borderColor: '#c8ccc7',
       borderDash: [5, 4],
       borderWidth: 1.4,
       pointRadius: 0,
@@ -730,11 +816,7 @@ function renderChart(history, game) {
       maintainAspectRatio: false,
       interaction: { mode: 'nearest', intersect: false },
       plugins: {
-        legend: {
-          display: true,
-          position: 'bottom',
-          labels: { boxWidth: 14, boxHeight: 14, usePointStyle: true, color: '#5f6c66', font: { family: '"DM Sans", sans-serif', size: 12 } },
-        },
+        legend: { display: false },
         tooltip: {
           backgroundColor: '#1f2a26',
           padding: 10,
@@ -749,7 +831,12 @@ function renderChart(history, game) {
             label(item) {
               const idx = item.dataIndex;
               const name = item.datasetIndex === 0 ? (pointLabels[idx] || 'Price') : item.dataset.label;
-              return `${name}: ${money(item.parsed.y)}`;
+              const price = item.parsed.y;
+              const d = discountPct(price, retail);
+              const extra = (item.datasetIndex === 0 && Number.isFinite(retail) && retail > 0)
+                ? ' (' + (d > 0 ? '-' + pct(d, 0) : 'no discount') + ')'
+                : '';
+              return name + ': ' + money(price) + extra;
             },
           },
         },
@@ -758,16 +845,17 @@ function renderChart(history, game) {
         x: {
           type: 'category',
           ticks: {
-            color: tickColor,
+            color: '#7a8580',
             font: { family: '"IBM Plex Mono", monospace', size: 11 },
             maxRotation: 0,
             autoSkip: true,
+            maxTicksLimit: 8,
           },
-          grid: { color: gridColor },
+          grid: { color: '#e8e6df' },
         },
         y: {
           ticks: {
-            color: tickColor,
+            color: '#7a8580',
             font: { family: '"IBM Plex Mono", monospace', size: 11 },
             callback(v) {
               try {
@@ -775,14 +863,17 @@ function renderChart(history, game) {
               } catch { return String(v); }
             },
           },
-          grid: { color: gridColor },
+          grid: { color: '#e8e6df' },
           suggestedMin: 0,
         },
       },
     },
   });
 
-  $('chartNote').textContent = history.note + (points.length < 3 ? ' Because only a few real points are available, this reads more like a snapshot than a full history chart.' : '');
+  const rangeLabel = { '1m': 'last 1 month', '3m': 'last 3 months', '6m': 'last 6 months', '1y': 'last year', '3y': 'last 3 years', 'all': 'all time' }[range] || range;
+  const baseNote = history.note || '';
+  const countNote = points.length ? ('Showing ' + points.length + ' point' + (points.length === 1 ? '' : 's') + ' (' + rangeLabel + ').') : 'No points in this range.';
+  $('chartNote').textContent = countNote + ' ' + baseNote;
   $('chartPill').textContent = history.complete ? 'full history' : 'limited history';
 }
 
@@ -1139,6 +1230,18 @@ function wire() {
 
   $('steamOnlyToggle').addEventListener('change', () => {
     if (state.currentGame) renderDeals(state.currentGame);
+  });
+
+  document.querySelectorAll('[data-range]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const range = btn.getAttribute('data-range') || 'all';
+      state.chartRange = range;
+      if (state.fullHistory) {
+        renderChart(state.fullHistory.history, state.fullHistory.game);
+      } else {
+        setActiveRangeButton(range);
+      }
+    });
   });
 
   $('brandHome').addEventListener('click', (e) => {

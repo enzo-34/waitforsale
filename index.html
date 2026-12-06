@@ -213,19 +213,32 @@
           </section>
 
           <section class="card chart-card">
-            <div class="card-head">
+            <div class="card-head chart-head">
               <div>
-                <p class="eyebrow">Price context</p>
+                <p class="eyebrow">Price history</p>
                 <h3 class="card-title">Price history &amp; comparison</h3>
               </div>
-              <span class="pill" id="chartPill">limited history</span>
+              <div class="chart-controls">
+                <div class="range-group" id="rangeGroup" aria-label="Chart time range">
+                  <button type="button" class="range-btn" data-range="1m">1M</button>
+                  <button type="button" class="range-btn" data-range="3m">3M</button>
+                  <button type="button" class="range-btn" data-range="6m">6M</button>
+                  <button type="button" class="range-btn" data-range="1y">1Y</button>
+                  <button type="button" class="range-btn" data-range="3y">3Y</button>
+                  <button type="button" class="range-btn active" data-range="all">All</button>
+                </div>
+              </div>
             </div>
             <div class="chart-wrap">
               <canvas id="priceChart" aria-label="Price history chart" role="img"></canvas>
             </div>
-            <p class="chart-note" id="chartNote">
-              CheapShark provides the current price and the all-time low (with date), but not a full time-series. The chart shows the known points. When the data source is switched to ITAD, full sale history will appear here.
-            </p>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="swatch swatch-low"></span>Historical low</span>
+              <span class="legend-item"><span class="swatch swatch-sale"></span>Bigger discount</span>
+              <span class="legend-item"><span class="swatch swatch-small"></span>Small/no discount</span>
+              <span class="legend-item"><span class="swatch swatch-retail"></span>Normal price</span>
+            </div>
+            <p class="chart-note" id="chartNote"></p>
           </section>
         </div>
 

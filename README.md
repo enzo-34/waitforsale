@@ -45,14 +45,9 @@ Alternatives: any static file server works (e.g. VS Code Live Server).
    ```
 3. `config.local.js` is gitignored — do not commit it.
 
-## Publishing / API keys (important)
+## Deployment notes
 
-- **Do not put API keys in a public GitHub repo or client-side code.** People scrape GitHub for keys (this is real).
-- A static GitHub Pages site cannot safely hide a key embedded in JS (anyone can read it in DevTools/network/source).
-- Safe options for publishing:
-  - **Recommended:** use the included proxy (keeps the key on the server). See below.
-  - **Personal-use option:** let each user paste their own key in the UI (stored in localStorage).
-- If a key was shared publicly, regenerate it on https://isthereanydeal.com/apps/my/.
+This is a static site. For ITAD, the API key is kept in a Cloudflare Worker secret (see `worker/`) and the frontend calls the worker via `proxyBaseUrl` in `config.js`. For local development you can use `config.local.js` (gitignored).
 
 ## Proxy (plain English)
 
