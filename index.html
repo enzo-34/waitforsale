@@ -1,18 +1,18 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>WaitForSale — Steam sale timing estimator</title>
+  <title>WaitForSale â€” Steam sale timing estimator</title>
   <meta name="description" content="Look up a Steam game, see price history, and get a transparent estimate of whether waiting for a sale is worth it.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
-  <script src="config.js?v=4" defer></script>
+  <script src="config.js?v=5" defer></script>
   <script src="config.local.js" defer onerror="console.info('No config.local.js found; using defaults.')"></script>
-  <script type="module" src="app.js?v=4" defer></script>
+  <script type="module" src="app.js?v=5" defer></script>
 </head>
 <body>
   <div class="page-bg" aria-hidden="true">
@@ -39,7 +39,7 @@
     <section class="hero">
       <p class="eyebrow">Steam price watcher</p>
       <h1>Should you buy it <span class="serif">now</span>, or wait?</h1>
-      <p class="hero-lead">Pick a game. We'll pull live prices and sale history, then give you a plain, explainable estimate of the odds a sale shows up — and what waiting is likely to save you per day.</p>
+      <p class="hero-lead">Pick a game. We'll pull live prices and sale history, then give you a plain, explainable estimate of the odds a sale shows up â€” and what waiting is likely to save you per day.</p>
 
       <div class="search-shell">
         <label class="search-label" for="searchInput">Search a game</label>
@@ -49,7 +49,7 @@
               <circle cx="11" cy="11" r="7"></circle>
               <path d="M20 20l-3.5-3.5"></path>
             </svg>
-            <input id="searchInput" class="search-input" type="search" placeholder="e.g. Hades, Baldur's Gate 3, Elden Ring…" autocomplete="off" spellcheck="false">
+            <input id="searchInput" class="search-input" type="search" placeholder="e.g. Hades, Baldur's Gate 3, Elden Ringâ€¦" autocomplete="off" spellcheck="false">
             <kbd class="search-kbd" id="searchKbd">/</kbd>
           </div>
           <button id="searchBtn" class="btn-primary" type="button">
@@ -61,7 +61,7 @@
             <span class="dot dot-live" aria-hidden="true"></span>
             Live prices via <a href="https://isthereanydeal.com/" target="_blank" rel="noreferrer noopener">IsThereAnyDeal</a>
           </span>
-          <span class="meta-note muted" id="storeStatus">Loading stores…</span>
+          <span class="meta-note muted" id="storeStatus">Loading storesâ€¦</span>
           <label class="region-label" for="regionSelect">Region
             <select id="regionSelect" class="region-select">
               <option value="US">US (USD)</option>
@@ -111,7 +111,7 @@
             </div>
             <div class="game-identity">
               <p class="eyebrow">Selected game</p>
-              <h2 id="gameTitle" class="game-title">—</h2>
+              <h2 id="gameTitle" class="game-title">â€”</h2>
               <div class="game-links" id="gameLinks"></div>
             </div>
           </div>
@@ -127,23 +127,23 @@
         <div class="stats-grid">
           <div class="stat card">
             <p class="stat-label">Best price now</p>
-            <p class="stat-value" id="statBestNow">—</p>
-            <p class="stat-sub" id="statBestNowSub">—</p>
+            <p class="stat-value" id="statBestNow">â€”</p>
+            <p class="stat-sub" id="statBestNowSub">â€”</p>
           </div>
           <div class="stat card">
             <p class="stat-label">Historical low</p>
-            <p class="stat-value" id="statLow">—</p>
-            <p class="stat-sub" id="statLowSub">—</p>
+            <p class="stat-value" id="statLow">â€”</p>
+            <p class="stat-sub" id="statLowSub">â€”</p>
           </div>
           <div class="stat card">
             <p class="stat-label">Normal price</p>
-            <p class="stat-value" id="statRetail">—</p>
-            <p class="stat-sub" id="statRetailSub">—</p>
+            <p class="stat-value" id="statRetail">â€”</p>
+            <p class="stat-sub" id="statRetailSub">â€”</p>
           </div>
           <div class="stat card stat-accent">
             <p class="stat-label">Verdict</p>
-            <p class="stat-value verdict-value" id="statVerdict">—</p>
-            <p class="stat-sub" id="statVerdictSub">—</p>
+            <p class="stat-value verdict-value" id="statVerdict">â€”</p>
+            <p class="stat-sub" id="statVerdictSub">â€”</p>
           </div>
         </div>
 
@@ -154,14 +154,14 @@
                 <p class="eyebrow">Estimate</p>
                 <h3 class="card-title">Sale likelihood &amp; wait value</h3>
               </div>
-              <span class="pill pill-muted" id="confidencePill">—</span>
+              <span class="pill pill-muted" id="confidencePill">â€”</span>
             </div>
 
             <div class="verdict-banner" id="verdictBanner">
               <div class="verdict-icon" id="verdictIcon" aria-hidden="true"></div>
               <div>
-                <p class="verdict-headline" id="verdictHeadline">—</p>
-                <p class="verdict-body" id="verdictBody">—</p>
+                <p class="verdict-headline" id="verdictHeadline">â€”</p>
+                <p class="verdict-body" id="verdictBody">â€”</p>
               </div>
             </div>
 
@@ -169,52 +169,52 @@
               <div class="horizon">
                 <div class="horizon-top">
                   <span class="horizon-label">Next 14 days</span>
-                  <span class="horizon-pct" id="p14">—</span>
+                  <span class="horizon-pct" id="p14">â€”</span>
                 </div>
                 <div class="bar-track"><div class="bar-fill" id="bar14" style="width:0%"></div></div>
-                <p class="horizon-note" id="note14">—</p>
+                <p class="horizon-note" id="note14">â€”</p>
               </div>
               <div class="horizon">
                 <div class="horizon-top">
                   <span class="horizon-label">Next 30 days</span>
-                  <span class="horizon-pct" id="p30">—</span>
+                  <span class="horizon-pct" id="p30">â€”</span>
                 </div>
                 <div class="bar-track"><div class="bar-fill" id="bar30" style="width:0%"></div></div>
-                <p class="horizon-note" id="note30">—</p>
+                <p class="horizon-note" id="note30">â€”</p>
               </div>
               <div class="horizon">
                 <div class="horizon-top">
                   <span class="horizon-label">Next 90 days</span>
-                  <span class="horizon-pct" id="p90">—</span>
+                  <span class="horizon-pct" id="p90">â€”</span>
                 </div>
                 <div class="bar-track"><div class="bar-fill" id="bar90" style="width:0%"></div></div>
-                <p class="horizon-note" id="note90">—</p>
+                <p class="horizon-note" id="note90">â€”</p>
               </div>
               <div class="horizon">
                 <div class="horizon-top">
                   <span class="horizon-label">Next seasonal sale</span>
-                  <span class="horizon-pct" id="pSeason">—</span>
+                  <span class="horizon-pct" id="pSeason">â€”</span>
                 </div>
                 <div class="bar-track"><div class="bar-fill bar-fill-season" id="barSeason" style="width:0%"></div></div>
-                <p class="horizon-note" id="noteSeason">—</p>
+                <p class="horizon-note" id="noteSeason">â€”</p>
               </div>
             </div>
 
             <div class="savings-box">
               <div class="savings-item">
                 <p class="savings-label">Expected savings / day of waiting</p>
-                <p class="savings-value" id="savingsPerDay">—</p>
-                <p class="savings-sub" id="savingsPerDaySub">—</p>
+                <p class="savings-value" id="savingsPerDay">â€”</p>
+                <p class="savings-sub" id="savingsPerDaySub">â€”</p>
               </div>
               <div class="savings-item">
                 <p class="savings-label">If you catch a typical sale</p>
-                <p class="savings-value" id="savingsTypical">—</p>
-                <p class="savings-sub" id="savingsTypicalSub">—</p>
+                <p class="savings-value" id="savingsTypical">â€”</p>
+                <p class="savings-sub" id="savingsTypicalSub">â€”</p>
               </div>
               <div class="savings-item">
                 <p class="savings-label">If it hits its historical low</p>
-                <p class="savings-value" id="savingsLow">—</p>
-                <p class="savings-sub" id="savingsLowSub">—</p>
+                <p class="savings-value" id="savingsLow">â€”</p>
+                <p class="savings-sub" id="savingsLowSub">â€”</p>
               </div>
             </div>
 
@@ -297,16 +297,17 @@
         <button id="clearWishlistBtn" class="btn-ghost btn-ghost-small" type="button">Clear</button>
       </div>
       <div id="wishlistList" class="wishlist-list">
-        <p class="wishlist-empty">No saved games yet. Open a game and hit “Save locally”.</p>
+        <p class="wishlist-empty">No saved games yet. Open a game and hit â€œSave locallyâ€.</p>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <p><strong>WaitForSale</strong> is a small decision aid, not financial advice. Estimates are based on public price data and simple heuristics — sales can happen anytime, and prices can change.</p>
+      <p><strong>WaitForSale</strong> is a small decision aid, not financial advice. Estimates are based on public price data and simple heuristics â€” sales can happen anytime, and prices can change.</p>
       <p class="footer-meta">Data: <a href="https://isthereanydeal.com/" target="_blank" rel="noreferrer noopener">IsThereAnyDeal</a>. Prices shown for the selected region. Nothing is sent to a server by this page except the price API requests (via the configured proxy).</p>
     </div>
   </footer>
 </body>
 </html>
+

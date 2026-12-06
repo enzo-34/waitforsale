@@ -356,6 +356,7 @@ async function getGameDetailITAD(gameID) {
   const steamAppID = infoRaw && infoRaw.appid ? String(infoRaw.appid) : null;
   const thumb = (infoRaw && infoRaw.assets && (infoRaw.assets.boxart || infoRaw.assets.banner400 || infoRaw.assets.banner300)) || '';
 
+  const itadUrl = (info && info.urls && info.urls.game) || (info && info.slug ? 'https://isthereanydeal.com/game/' + info.slug + '/info/' : '');
   return {
     gameID: String(gameID),
     title,
@@ -366,6 +367,9 @@ async function getGameDetailITAD(gameID) {
       date: lowestTs,
     },
     deals,
+    appid: (info && info.appid) || steamAppID || null,
+    slug: (info && info.slug) || '',
+    itadUrl,
     source: 'itad',
     currency: (current && current.price && current.price.currency) || (pricesEntry && pricesEntry.deals && pricesEntry.deals[0] && pricesEntry.deals[0].price && pricesEntry.deals[0].price.currency) || 'USD',
   };
@@ -962,6 +966,17 @@ function renderAssumptions(pred, game) {
   $('assumptionsBody').innerHTML = lines.join('');
 }
 
+function safeDealUrl(game, d) {
+  const isSteam = String(d.storeID) === String(CONFIG.steamStoreId);
+  if (isSteam && game && game.appid) {
+    return 'https://store.steampowered.com/app/' + encodeURIComponent(String(game.appid)) + '/';
+  }
+  // Prefer official/safe pages over third-party redirect links (some are flagged by ad/tracker blockers).
+  if (game && game.itadUrl) return game.itadUrl;
+  if (d.url && !/^https?:\/\/itad\.link\//i.test(d.url)) return d.url;
+  return game && game.itadUrl ? game.itadUrl : '';
+}
+
 function renderDeals(game) {
   const tbody = $('dealsBody');
   const steamOnly = $('steamOnlyToggle').checked;
@@ -975,7 +990,7 @@ function renderDeals(game) {
     const savings = clamp(d.savings, 0, 100);
     const discClass = savings >= 50 ? 'great' : savings >= 15 ? 'good' : savings > 0 ? '' : 'none';
     const discLabel = savings > 0 ? `-${pct(savings, 0)}` : '—';
-    const dealUrl = d.url || (d.dealID ? `${CONFIG.cheapSharkSite}/redirect?dealID=${encodeURIComponent(d.dealID)}` : '');
+    const dealUrl = safeDealUrl(game, d) || (d.dealID ? `${CONFIG.cheapSharkSite}/redirect?dealID=${encodeURIComponent(d.dealID)}` : '');
     const link = dealUrl
       ? `<a class="deal-link" href="${escapeHtml(dealUrl)}" target="_blank" rel="noreferrer noopener">View deal</a>`
       : '<span class="muted">—</span>';
