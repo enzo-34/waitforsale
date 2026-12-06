@@ -273,6 +273,24 @@ table { border-collapse: collapse; width: 100%; }
   background: #5a9e7e;
   box-shadow: 0 0 0 4px rgba(90,158,126,.12);
 }
+.region-label {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.region-select {
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid #d5d8d3;
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
 
 /* search results */
 .search-results {

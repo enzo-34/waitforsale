@@ -1048,8 +1048,14 @@ function renderGame(game, history, pred) {
   $('savingsLowSub').textContent = pred.low && Number.isFinite(pred.low.price) ? `If it returns to ${money(pred.low.price)} (all-time low).` : 'No historical low known.';
 
   renderAssumptions(pred, game);
-  renderChart(history, game);
   renderDeals(game);
+  try {
+    renderChart(history, game);
+  } catch (err) {
+    console.error('Chart render failed', err);
+    $('chartNote').textContent = 'Chart could not be rendered for this game. ' + (err?.message || '');
+    $('chartPill').textContent = 'chart error';
+  }
   syncWishlistButton(game.gameID);
 }
 
@@ -1259,6 +1265,27 @@ function wire() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     $('searchInput').focus();
   });
+
+  const region = $('regionSelect');
+  if (region) {
+    if (![...region.options].some((o) => o.value === CONFIG.country)) {
+      const opt = document.createElement('option');
+      opt.value = CONFIG.country;
+      opt.textContent = CONFIG.country;
+      region.appendChild(opt);
+    }
+    region.value = CONFIG.country;
+    region.addEventListener('change', async () => {
+      CONFIG.country = region.value;
+      state.stores = [];
+      state.storesById = new Map();
+      $('storeStatus').textContent = 'Loading stores…';
+      await loadStores();
+      if (state.currentGame) {
+        selectGame(state.currentGame.gameID, state.currentGame.title);
+      }
+    });
+  }
 }
 
 async function init() {

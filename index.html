@@ -59,9 +59,23 @@
         <div class="search-meta">
           <span class="meta-note">
             <span class="dot dot-live" aria-hidden="true"></span>
-            Live prices via <a href="https://www.cheapshark.com/" target="_blank" rel="noreferrer noopener">CheapShark</a>
+            Live prices via <a href="https://isthereanydeal.com/" target="_blank" rel="noreferrer noopener">IsThereAnyDeal</a>
           </span>
           <span class="meta-note muted" id="storeStatus">Loading stores…</span>
+          <label class="region-label" for="regionSelect">Region
+            <select id="regionSelect" class="region-select">
+              <option value="US">US (USD)</option>
+              <option value="BR">BR (BRL)</option>
+              <option value="GB">GB (GBP)</option>
+              <option value="DE">DE (EUR)</option>
+              <option value="CA">CA (CAD)</option>
+              <option value="AU">AU (AUD)</option>
+              <option value="JP">JP (JPY)</option>
+              <option value="PL">PL (PLN)</option>
+              <option value="TR">TR (TRY)</option>
+              <option value="MX">MX (MXN)</option>
+            </select>
+          </label>
         </div>
         <div id="searchResults" class="search-results" aria-live="polite"></div>
       </div>
@@ -106,7 +120,7 @@
               <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 21s-7.5-4.35-10.2-8.7C.33 9.96 1.02 7.1 2.94 5.04 4.2 3.66 5.94 2.88 7.8 2.88c1.68 0 3.24.66 4.2 1.86.96-1.2 2.52-1.86 4.2-1.86 1.86 0 3.6.78 4.86 2.16 1.92 2.06 2.61 4.92 1.14 7.26C19.5 16.65 12 21 12 21z"/></svg>
               <span id="wishlistBtnLabel">Save locally</span>
             </button>
-            <span class="data-source-badge" id="dataSourceBadge">CheapShark</span>
+            <span class="data-source-badge" id="dataSourceBadge">ITAD</span>
           </div>
         </div>
 
@@ -291,7 +305,7 @@
   <footer class="site-footer">
     <div class="wrap footer-inner">
       <p><strong>WaitForSale</strong> is a small decision aid, not financial advice. Estimates are based on public price data and simple heuristics — sales can happen anytime, and prices can change.</p>
-      <p class="footer-meta">Data: <a href="https://www.cheapshark.com/" target="_blank" rel="noreferrer noopener">CheapShark</a> (current). Designed to swap to <a href="https://isthereanydeal.com/" target="_blank" rel="noreferrer noopener">IsThereAnyDeal</a> later. Prices in USD. Nothing is sent to a server by this page except the price API requests.</p>
+      <p class="footer-meta">Data: <a href="https://isthereanydeal.com/" target="_blank" rel="noreferrer noopener">IsThereAnyDeal</a>. Prices shown for the selected region. Nothing is sent to a server by this page except the price API requests (via the configured proxy).</p>
     </div>
   </footer>
 </body>
