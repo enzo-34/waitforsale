@@ -8,11 +8,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
-  <script src="config.js?v=6" defer></script>
+  <script src="config.js?v=7" defer></script>
   <script src="config.local.js" defer onerror="console.info('No config.local.js found; using defaults.')"></script>
-  <script type="module" src="app.js?v=6" defer></script>
+  <script type="module" src="app.js?v=7" defer></script>
 </head>
 <body>
   <div class="page-bg" aria-hidden="true">
@@ -136,7 +136,7 @@
             <p class="stat-sub" id="statLowSub">â€”</p>
           </div>
           <div class="stat card">
-            <p class="stat-label">Normal price</p>
+            <p class="stat-label">Steam normal price</p>
             <p class="stat-value" id="statRetail">â€”</p>
             <p class="stat-sub" id="statRetailSub">â€”</p>
           </div>
@@ -251,7 +251,7 @@
               <span class="legend-item"><span class="swatch swatch-low"></span>Historical low</span>
               <span class="legend-item"><span class="swatch swatch-sale"></span>Bigger discount</span>
               <span class="legend-item"><span class="swatch swatch-small"></span>Small/no discount</span>
-              <span class="legend-item"><span class="swatch swatch-retail"></span>Normal price</span>
+              <span class="legend-item"><span class="swatch swatch-retail"></span>Steam normal price</span>
             </div>
             <p class="chart-note" id="chartNote"></p>
           </section>
@@ -310,5 +310,7 @@
   </footer>
 </body>
 </html>
+
+
 
 

@@ -23,6 +23,33 @@ const CONFIG = {
   wishlistKey: 'waitforsale.wishlist.v1',
 };
 
+const TRUSTED_STORE_PATTERNS = [
+  'steam',
+  'gog',
+  'epic',
+  'humble',
+  'ubisoft',
+  'ea app',
+  'ea store',
+  'origin',
+  'microsoft store',
+  'xbox',
+  'blizzard',
+  'battle.net',
+  'battlenet',
+  'rockstar',
+  'playstation store',
+  'nintendo',
+  'itch.io',
+];
+
+function isTrustedStoreName(name, storeID) {
+  if (String(storeID) === String(CONFIG.steamStoreId)) return true;
+  const n = String(name || '').toLowerCase().trim();
+  if (!n) return false;
+  return TRUSTED_STORE_PATTERNS.some((p) => n.includes(p));
+}
+
 let activeCurrency = CONFIG.currency;
 
 const $ = (id) => document.getElementById(id);
@@ -426,10 +453,18 @@ async function getPriceHistoryITAD(game) {
 }
 /* --------------------------- deal helpers ---------------------------- */
 
+function trustedDeals(deals) {
+  const list = (deals || []).filter((d) => {
+    const name = d.shopName || (state.storesById.get(String(d.storeID))?.name) || '';
+    return isTrustedStoreName(name, d.storeID);
+  });
+  return list.length ? list : (deals || []);
+}
+
 function getBestDeal(deals, steamOnly) {
-  const list = steamOnly ? deals.filter((d) => d.storeID === CONFIG.steamStoreId) : deals;
-  if (!list.length) return null;
-  return list.reduce((best, d) => (d.price < best.price ? d : best), list[0]);
+  const base = steamOnly ? (deals || []).filter((d) => String(d.storeID) === String(CONFIG.steamStoreId)) : trustedDeals(deals);
+  if (!base.length) return null;
+  return base.reduce((best, d) => (d.price < best.price ? d : best), base[0]);
 }
 
 function getSteamDeal(deals) {
@@ -437,12 +472,28 @@ function getSteamDeal(deals) {
 }
 
 function getRetailPrice(deals) {
-  // prefer Steam retail, else the highest retail among deals (most representative)
+  // Prefer normal Steam price (what users expect as "normal price").
   const steam = getSteamDeal(deals);
   if (steam && Number.isFinite(steam.retailPrice) && steam.retailPrice > 0) return steam.retailPrice;
-  const vals = deals.map((d) => d.retailPrice).filter((v) => Number.isFinite(v) && v > 0);
-  if (!vals.length) return null;
-  return Math.max(...vals);
+  // Fallback: most common retail among trusted stores, then any store.
+  const trusted = (deals || []).filter((d) => {
+    const name = d.shopName || (state.storesById.get(String(d.storeID))?.name) || '';
+    return isTrustedStoreName(name, d.storeID);
+  });
+  const pool = (trusted.length ? trusted : (deals || []))
+    .map((d) => d.retailPrice)
+    .filter((v) => Number.isFinite(v) && v > 0);
+  if (!pool.length) return null;
+  const counts = new Map();
+  for (const v of pool) {
+    const k = Number(v).toFixed(2);
+    counts.set(k, (counts.get(k) || 0) + 1);
+  }
+  let best = null, bestCount = -1;
+  for (const [k, c] of counts.entries()) {
+    if (c > bestCount) { best = Number(k); bestCount = c; }
+  }
+  return best;
 }
 
 function storeName(storeID) {
@@ -807,7 +858,7 @@ function renderChart(history, game) {
 
   if (Number.isFinite(retail) && retail > 0) {
     datasets.push({
-      label: 'Normal price',
+      label: 'Steam normal price',
       data: chartLabels.map(() => retail),
       borderColor: '#c8ccc7',
       borderDash: [5, 4],
@@ -980,7 +1031,16 @@ function safeDealUrl(game, d) {
 function renderDeals(game) {
   const tbody = $('dealsBody');
   const steamOnly = $('steamOnlyToggle').checked;
-  const deals = (game.deals || []).filter((d) => !steamOnly || d.storeID === CONFIG.steamStoreId);
+  const base = steamOnly ? (game.deals || []) : trustedDeals(game.deals || []);
+  const deals = base.filter((d) => !steamOnly || String(d.storeID) === String(CONFIG.steamStoreId));
+  const hiddenCount = (game.deals || []).length - trustedDeals(game.deals || []).length;
+  const note = $('dealsNote');
+  if (note) {
+    if (steamOnly) note.textContent = 'Showing Steam offers only.';
+    else note.textContent = hiddenCount > 0
+      ? `Showing trusted stores only (${hiddenCount} other offer${hiddenCount === 1 ? '' : 's'} hidden).`
+      : 'Showing trusted store offers.';
+  }
   if (!deals.length) {
     tbody.innerHTML = `<tr><td colspan="5" class="table-empty">No offers found${steamOnly ? ' for Steam' : ''}.</td></tr>`;
     return;
